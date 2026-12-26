@@ -150,6 +150,10 @@ footer{color:#ffe9a8}
 <style>.cheer{position:absolute;left:50%;top:50%;z-index:4;pointer-events:none;text-align:center;white-space:nowrap;transform:translate(-50%,-50%);animation:cheer 2.8s ease forwards}
 .cheer b{display:block;font-size:clamp(56px,9vw,120px);line-height:1.2}.cheer span{font:700 clamp(28px,4vw,56px) Mali,sans-serif;color:#ffd21f;text-shadow:0 4px 0 #a3112a,0 0 14px #000}
 @keyframes cheer{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}30%,80%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-90%)}}</style>
+<style>#enter{justify-content:safe center;overflow:auto;gap:16px}#enter>*{flex-shrink:0}#enter img{width:min(92vw,900px,80vh)}
+#enter .join{background:#fff;border-radius:18px;padding:12px 16px;text-align:center;width:min(92vw,420px);color:#4a1f12;font:700 20px Mali,sans-serif}
+#enter .join div{display:flex;gap:8px;margin-top:8px}#enter .join input{margin:0;flex:1;min-width:0;text-align:center;font-size:24px}
+#enter .join button{animation:none;font-size:18px;padding:8px 16px;border-width:2px}#msg{z-index:1000}</style>
 </head>
 <body>
 <canvas id="fx"></canvas>
@@ -382,6 +386,13 @@ function blip(){ tone(520,0,.12,.25,'sine',1250); tone(1760,.07,.18,.1) }
   const o=document.createElement('div');o.id='enter';
   o.innerHTML='<img src="cover.jpg" alt="Happy Time Happy Song"><button type="button">🎤 เข้าสู่ปาร์ตี้</button><small>ผลิตโดยคุณครูสิรินันทา สุนทรศิลป์</small>';
   o.querySelector('button').onclick=()=>{jingle();o.remove()};
+  if(!isPhone){
+    const f=document.createElement('form');f.className='join';
+    f.innerHTML='<label for="coverCode">มีรหัสห้อง? ใส่ตรงนี้</label><div><input id="coverCode" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="รหัส 4 ตัว"><button type="submit">เข้าร่วมห้อง</button></div>';
+    f.onsubmit=e=>{e.preventDefault();joinRoom(f.querySelector('input'),f.querySelector('button'))};
+    o.insertBefore(f,o.querySelector('small'));
+    o.querySelector('button').textContent='🎤 เปิดจอใหญ่';
+  }
   document.body.append(o);
 })();
 addEventListener('click',e=>{const b=e.target.closest('button'); if(b&&!b.closest('#enter')) blip()},true);
@@ -467,6 +478,14 @@ function videoId(s){
   return m?m[1]:null;
 }
 
+async function joinRoom(input,button){
+  const c=input.value.trim();
+  if(!/^\d{4}$/.test(c)) return toast('ใส่รหัสห้องเป็นตัวเลข 4 ตัวนะ');
+  button.disabled=true;
+  try{ await call({action:'get',code:c}); location.search='?room='+c+(GAS_URL?'':'&api='+encodeURIComponent(api)); }
+  catch(e){ toast(e.message==='ไม่พบห้องนี้'?'ไม่พบห้องนี้ ตรวจรหัสอีกครั้งนะ':'เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง'); }
+  button.disabled=false;
+}
 function showScreen(){
   $('start').classList.add('hide');$('screen').classList.remove('hide');
   const url=location.origin+location.pathname+'?room='+code+(GAS_URL?'':'&api='+encodeURIComponent(api));
@@ -507,14 +526,7 @@ if(isPhone){
   $('micBtn').onclick=micOn;$('camBtn').onclick=camToggle;
   $('newRoom').onclick=()=>{if(confirm('ปิดห้องนี้แล้วเปิดห้องใหม่? เพื่อนต้องสแกน QR หรือใส่รหัสใหม่')){store.del('k_code');location.reload()}};
   $('tap').onclick=()=>{$('tap').classList.add('hide');player.playVideo()};
-  $('joinBtn').onclick=async()=>{
-    const c=$('joinCode').value.trim();
-    if(!/^\d{4}$/.test(c)) return toast('ใส่รหัสห้องเป็นตัวเลข 4 ตัวนะ');
-    $('joinBtn').disabled=true;
-    try{ await call({action:'get',code:c}); location.search='?room='+c+(GAS_URL?'':'&api='+encodeURIComponent(api)); }
-    catch(e){ toast(e.message==='ไม่พบห้องนี้'?'ไม่พบห้องนี้ ตรวจรหัสอีกครั้งนะ':'เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง'); }
-    $('joinBtn').disabled=false;
-  };
+  $('joinBtn').onclick=()=>joinRoom($('joinCode'),$('joinBtn'));
   $('joinCode').onkeydown=e=>{if(e.key==='Enter')$('joinBtn').click()};
   $('createBtn').onclick=async()=>{
     if(!GAS_URL){ api=$('api').value.trim(); if(!validApi(api)) return toast('ลิงก์ Apps Script ต้องลงท้ายด้วย /exec'); }
