@@ -150,10 +150,8 @@ footer{color:#ffe9a8}
 <style>.cheer{position:absolute;left:50%;top:50%;z-index:4;pointer-events:none;text-align:center;white-space:nowrap;transform:translate(-50%,-50%);animation:cheer 2.8s ease forwards}
 .cheer b{display:block;font-size:clamp(56px,9vw,120px);line-height:1.2}.cheer span{font:700 clamp(28px,4vw,56px) Mali,sans-serif;color:#ffd21f;text-shadow:0 4px 0 #a3112a,0 0 14px #000}
 @keyframes cheer{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}30%,80%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-90%)}}</style>
-<style>#enter{justify-content:safe center;overflow:auto;gap:16px}#enter>*{flex-shrink:0}#enter img{width:min(92vw,900px,80vh)}
-#enter .join{background:#fff;border-radius:18px;padding:12px 16px;text-align:center;width:min(92vw,420px);color:#4a1f12;font:700 20px Mali,sans-serif}
-#enter .join div{display:flex;gap:8px;margin-top:8px}#enter .join input{margin:0;flex:1;min-width:0;text-align:center;font-size:24px}
-#enter .join button{animation:none;font-size:18px;padding:8px 16px;border-width:2px}#msg{z-index:1000}</style>
+<style>#qrJoinBtn{display:block;margin:6px auto 0;font-size:15px;padding:6px 16px}
+#qrJoin{display:flex;gap:6px;margin-top:8px}#qrJoin input{margin:0;flex:1;min-width:0;text-align:center}#qrJoin button{font-size:15px;padding:6px 14px}#msg{z-index:1000}</style>
 </head>
 <body>
 <canvas id="fx"></canvas>
@@ -184,7 +182,8 @@ footer{color:#ffe9a8}
     <div class="card"><h2>กำลังร้อง</h2><div id="now"></div></div>
   </main>
   <aside class="side">
-    <div class="card qrbox"><h2>สแกนจองเพลง</h2><div id="qr"></div><p class="codeline">หรือใส่รหัสห้อง</p><div id="roomCode"></div></div>
+    <div class="card qrbox"><h2>สแกนจองเพลง</h2><div id="qr"></div><p class="codeline">หรือใส่รหัสห้อง</p><div id="roomCode"></div><button type="button" id="qrJoinBtn">ใส่รหัสเลือกเพลง</button>
+      <form id="qrJoin" class="hide"><input id="qrCode" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="รหัส 4 ตัว" aria-label="รหัสห้อง 4 ตัว"><button type="submit">เข้าร่วม</button></form></div>
     <div class="card"><h2>คิวถัดไป</h2><div class="list"></div></div>
     <div class="card board"><h2>กระดานคะแนน</h2><div id="board"></div></div>
     <button id="newRoom">เปิดห้องใหม่</button>
@@ -386,13 +385,6 @@ function blip(){ tone(520,0,.12,.25,'sine',1250); tone(1760,.07,.18,.1) }
   const o=document.createElement('div');o.id='enter';
   o.innerHTML='<img src="cover.jpg" alt="Happy Time Happy Song"><button type="button">🎤 เข้าสู่ปาร์ตี้</button><small>ผลิตโดยคุณครูสิรินันทา สุนทรศิลป์</small>';
   o.querySelector('button').onclick=()=>{jingle();o.remove()};
-  if(!isPhone){
-    const f=document.createElement('form');f.className='join';
-    f.innerHTML='<label for="coverCode">มีรหัสห้อง? ใส่ตรงนี้</label><div><input id="coverCode" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="รหัส 4 ตัว"><button type="submit">เข้าร่วมห้อง</button></div>';
-    f.onsubmit=e=>{e.preventDefault();joinRoom(f.querySelector('input'),f.querySelector('button'))};
-    o.insertBefore(f,o.querySelector('small'));
-    o.querySelector('button').textContent='🎤 เปิดจอใหญ่';
-  }
   document.body.append(o);
 })();
 addEventListener('click',e=>{const b=e.target.closest('button'); if(b&&!b.closest('#enter')) blip()},true);
@@ -528,6 +520,16 @@ if(isPhone){
   $('tap').onclick=()=>{$('tap').classList.add('hide');player.playVideo()};
   $('joinBtn').onclick=()=>joinRoom($('joinCode'),$('joinBtn'));
   $('joinCode').onkeydown=e=>{if(e.key==='Enter')$('joinBtn').click()};
+  $('qrJoinBtn').onclick=()=>{$('qrJoin').classList.toggle('hide');$('qrCode').focus()};
+  $('qrJoin').onsubmit=async e=>{
+    e.preventDefault();
+    const c=$('qrCode').value.trim();
+    if(!/^\d{4}$/.test(c)) return toast('ใส่รหัสห้องเป็นตัวเลข 4 ตัวนะ');
+    const w=window.open('','_blank');
+    if(!w) return toast('เบราว์เซอร์บล็อกแท็บใหม่ กดอนุญาตก่อนนะ');
+    try{ await call({action:'get',code:c}); w.location.href=location.origin+location.pathname+'?room='+c+(GAS_URL?'':'&api='+encodeURIComponent(api)); $('qrJoin').classList.add('hide'); $('qrCode').value=''; }
+    catch(err){ w.close(); toast(err.message==='ไม่พบห้องนี้'?'ไม่พบห้องนี้ ตรวจรหัสอีกครั้งนะ':'เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง'); }
+  };
   $('createBtn').onclick=async()=>{
     if(!GAS_URL){ api=$('api').value.trim(); if(!validApi(api)) return toast('ลิงก์ Apps Script ต้องลงท้ายด้วย /exec'); }
     $('createBtn').disabled=true;
@@ -548,5 +550,28 @@ if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
   (function draw(){x.clearRect(0,0,c.width,c.height);p=p.filter(q=>q.l>0);for(const q of p){q.x+=q.dx;q.y+=q.dy;q.dy+=.015;q.l-=.012;x.globalAlpha=Math.max(q.l,0);x.fillStyle=q.col;x.fillRect(q.x,q.y,3,3)}requestAnimationFrame(draw)})();
 }
 </script>
+<script>
+// หน้าปก: น้องสองตัวที่ไดคัตไว้ กระเด้งและโยกซ้ายขวาสลับกัน (ถ้ารูปโหลดไม่ครบจะใช้ภาพนิ่งเดิม)
+(()=>{
+  const img=document.querySelector('#enter img');
+  if(!img) return;
+  const files=['stage-bg.jpg','dog1.png','dog2.png'];
+  Promise.all(files.map(f=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=f}))).then(([bg,a,b])=>{
+    const d=document.createElement('div');d.className='stage-dance';d.setAttribute('role','img');d.setAttribute('aria-label',img.alt);
+    bg.className='bg';a.className='pup p1';b.className='pup p2';
+    for(const i of [bg,a,b]){i.alt='';d.append(i)}
+    img.replaceWith(d);
+  }).catch(()=>{});
+})();
+</script>
+<style>
+#enter .stage-dance{position:relative;width:min(92vw,900px,120vh);aspect-ratio:1200/630;border-radius:24px;overflow:hidden;box-shadow:0 14px 40px #0009}
+#enter .stage-dance img{position:absolute;left:0;top:0;width:100%;height:100%;border-radius:0;box-shadow:none}
+#enter .stage-dance .pup{will-change:transform}
+#enter .stage-dance .p1{transform-origin:35% 76%;animation:dance1 1.1s ease-in-out infinite}
+#enter .stage-dance .p2{transform-origin:60% 76%;animation:dance2 1.1s ease-in-out infinite}
+@keyframes dance1{0%,100%{transform:translate(-1.2%,0) rotate(-4deg)}25%{transform:translate(0,-3.2%) rotate(0)}50%{transform:translate(1.2%,0) rotate(4deg)}75%{transform:translate(0,-3.2%) rotate(0)}}
+@keyframes dance2{0%,100%{transform:translate(1.2%,0) rotate(4deg)}25%{transform:translate(0,-3.2%) rotate(0)}50%{transform:translate(-1.2%,0) rotate(-4deg)}75%{transform:translate(0,-3.2%) rotate(0)}}
+</style>
 </body>
 </html>
