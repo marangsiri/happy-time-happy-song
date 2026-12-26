@@ -3,6 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://marangsiri.github.io/happy-time-happy-song/">
+<meta property="og:title" content="Happy Time Happy Song">
+<meta property="og:description" content="ร้องคาราโอเกะด้วยกัน สแกน QR จองเพลงจากมือถือ">
+<meta property="og:image" content="https://marangsiri.github.io/happy-time-happy-song/cover.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="description" content="ร้องคาราโอเกะด้วยกัน สแกน QR จองเพลงจากมือถือ">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://marangsiri.github.io/happy-time-happy-song/cover.jpg">
 <title>Happy Time Happy Song</title>
 <link href="https://fonts.googleapis.com/css2?family=Mali:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -129,6 +139,11 @@ footer{color:#ffe9a8}
 #score img{width:auto!important;height:11vh}
 #score h2{margin:4px 0}#score p{margin:2px 0}#score strong{font-size:min(17vh,150px);line-height:1.05}
 </style>
+<style>#enter{position:fixed;inset:0;z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:20px;background:radial-gradient(circle,#1d46b8,#071446)}
+#enter img{width:min(92vw,900px);border-radius:24px;box-shadow:0 14px 40px #0009}
+#enter button{font:700 clamp(22px,3vw,32px) Mali,sans-serif;color:#fff;background:#d81e2c;border:4px solid #ffd84d;border-radius:99px;padding:12px 40px;cursor:pointer;animation:beat 1.1s infinite}
+#enter small{color:#fff;font:400 15px Mali,sans-serif}
+@keyframes beat{50%{transform:scale(1.07)}}</style>
 </head>
 <body>
 <canvas id="fx"></canvas>
@@ -325,7 +340,19 @@ function boom(){
   for(let i=0;i<420;i++){ const t=.4+Math.random()*4.2; hiss(t,.03+Math.random()*.03,(.05+Math.random()*.14)*(t>3.4?(4.6-t)/1.2:1)+.002,'bandpass',900+Math.random()*2200) }
 }
 // ติ้งตอนเข้าเว็บ (เบราว์เซอร์ให้เล่นเสียงได้หลังแตะหรือคลิกครั้งแรก)
-addEventListener('pointerdown',()=>{ if(!isPhone) ting() },{once:true});
+function jingle(){
+  [523,659,784,1046,784,1046,1319].forEach((f,i)=>{tone(f,i*.13,.35,.3,'triangle');tone(f*2,i*.13,.18,.08)});
+  [2093,2637,3136,4186].forEach((f,i)=>tone(f,1+i*.08,.5,.1));
+  tone(1568,1.35,.9,.2);
+}
+function pop(){ tone(520,0,.12,.25,'sine',1250); tone(1760,.07,.18,.1) }
+(()=>{
+  const o=document.createElement('div');o.id='enter';
+  o.innerHTML='<img src="cover.jpg" alt="Happy Time Happy Song"><button type="button">🎤 เข้าสู่ปาร์ตี้</button><small>ผลิตโดยคุณครูสิรินันทา สุนทรศิลป์</small>';
+  o.querySelector('button').onclick=()=>{jingle();o.remove()};
+  document.body.append(o);
+})();
+addEventListener('click',e=>{const b=e.target.closest('button'); if(b&&!b.closest('#enter')) pop()},true);
 
 function fireworks(ms){
   if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
