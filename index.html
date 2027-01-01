@@ -225,17 +225,19 @@ body:has(#screen:not(.hide)){padding-top:12px}
 .dog.lek{animation:sway 1.3s ease-in-out infinite}.dog.happy{animation:boogie .9s ease-in-out infinite}
 @keyframes sway{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
 @keyframes boogie{0%,100%{transform:translate(-4%,0) rotate(-6deg)}25%{transform:translateY(-6%)}50%{transform:translate(4%,0) rotate(6deg)}75%{transform:translateY(-6%)}}
-/* ร้องเต็มจอ: กล้องเต็มพื้นที่ วิดีโอเพลงอยู่มุมขวาบน */
+/* ร้องเต็มจอ: วิดีโอเพลงเต็มพื้นที่ กล้องคนร้องอยู่มุมขวาบน */
 body.full{overflow:hidden}
-body.full #cam{position:fixed;inset:0;width:100%;height:100%;aspect-ratio:auto;border:0;border-radius:0;z-index:10}
-body.full .video{position:fixed;top:14px;right:14px;width:34vw;max-width:none;margin:0;z-index:12;border-width:5px;outline-width:3px;transition:width .3s}
-body.full.bigvid .video{width:52vw}
-body.full #idle span{white-space:normal;width:94%;font-size:1.2vw}
-body.full #cheerBar{position:fixed;left:14vw;right:14vw;bottom:18px;height:auto;min-height:70px;z-index:12}
+body.full .video{position:fixed;inset:0;width:100%;height:100%;max-width:none;aspect-ratio:auto;margin:0;border:0;outline:0;border-radius:0;z-index:10}
+body.full #cam{position:fixed;top:14px;right:14px;width:22vw;height:auto;aspect-ratio:4/3;border:5px solid #ffd21f;border-radius:18px;box-shadow:0 8px 24px #000a;z-index:12;transition:width .3s}
+body.full.bigcam #cam{width:34vw}
+body.full #cheerBar{position:fixed;left:24vw;right:25vw;top:14px;height:auto;min-height:60px;z-index:12;transition:opacity .4s}
+body.full.bigcam #cheerBar{right:37vw}
+body.full #cheerBar:not(.live){opacity:0;pointer-events:none}
 body.full .deco{display:none}
-#fullBar{position:fixed;left:14px;top:14px;z-index:13;display:flex;flex-direction:column;align-items:flex-start;gap:10px}
-#fullBar button{font-size:16px}#fullBar small{background:#0c2f8acc;color:#fff;border-radius:99px;padding:3px 12px;font-size:13px}
-#fullBar .dog{position:fixed;bottom:0;height:24vh}#fullBar .dog.lek{left:1vw}#fullBar .dog.happy{right:1vw}
+#fullBar{position:fixed;left:14px;top:14px;z-index:13;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+#fullBar button{font-size:15px;padding:8px 16px;opacity:.55;transition:opacity .2s}#fullBar button:hover,#fullBar button:focus-visible{opacity:1}
+#fullBar small{background:#0c2f8a99;color:#fff;border-radius:99px;padding:3px 12px;font-size:12px}
+#fullBar .dog{position:fixed;bottom:0;height:14vh;pointer-events:none}#fullBar .dog.lek{left:1vw}#fullBar .dog.happy{right:1vw}
 /* โต๊ะกรรมการ */
 #judge{position:fixed;inset:0;z-index:19;overflow:hidden auto;display:flex;flex-direction:column;align-items:center;text-align:center;color:#fff;font-weight:700;padding:2vh 3vw;background:radial-gradient(ellipse at 50% 30%,#4b2a9e,#1a0f55 55%,#08041f)}
 #judge h2{flex:none;margin:0;font-size:min(4.4vh,36px);padding:4px 30px;border:3px solid #ffd21f;max-width:100%}
@@ -266,7 +268,7 @@ body.full .deco{display:none}
 #judge .crowd.l{left:0;object-position:0 100%}#judge .crowd.r{right:0;object-position:100% 100%}
 @keyframes crowdhop{from{transform:translateY(14px)}to{transform:none}}
 #judge .acts{flex:none;position:relative;z-index:26}
-@media(max-width:700px){#judge .crowd{display:none}#judge .seat{flex-direction:column;align-items:center}#judge .paddle{margin-bottom:0;width:30vw}#judge .paddle::after{display:none}#judge .dog{height:20vh}#judge .desk{margin-top:0}body.full .video{width:60vw}}
+@media(max-width:700px){#judge .crowd{display:none}#judge .seat{flex-direction:column;align-items:center}#judge .paddle{margin-bottom:0;width:30vw}#judge .paddle::after{display:none}#judge .dog{height:20vh}#judge .desk{margin-top:0}body.full #cam{width:36vw}body.full #cheerBar{left:4vw;right:4vw;top:auto;bottom:16vh}}
 @media(prefers-reduced-motion:reduce){.dog,#judge *{animation:none!important}}
 </style>
 </head>
@@ -314,7 +316,7 @@ body.full .deco{display:none}
 </section>
 
 <div id="fullBar" class="hide">
-  <button type="button" id="fullOff">↙ กลับหน้าจอเดิม</button><button type="button" id="fullMic">🎤 เปิดไมค์</button><button type="button" id="fullSize">🔍 ขยายวิดีโอ</button>
+  <button type="button" id="fullOff">↙ กลับหน้าจอเดิม</button><button type="button" id="fullMic">🎤 เปิดไมค์</button><button type="button" id="fullCam">📷 เปิดกล้อง</button><button type="button" id="fullSize">🔍 ขยายกล้อง</button>
   <small>ภาพและเสียงไม่ถูกบันทึกหรือส่งออกไปไหน</small>
 </div>
 
@@ -437,10 +439,10 @@ async function micOn(){
   }catch(e){toast('เปิดไมค์ไม่ได้ กดอนุญาตไมโครโฟนในเบราว์เซอร์ก่อนนะ')}
 }
 async function camToggle(){
-  if(camStream){setFull(false);camStream.getTracks().forEach(t=>t.stop());camStream=null;$('camBox').classList.add('hide');$('camBtn').textContent='เปิดกล้อง';return}
+  if(camStream){camStream.getTracks().forEach(t=>t.stop());camStream=null;$('camBox').classList.add('hide');$('camBtn').textContent='เปิดกล้อง';$('fullCam').textContent='📷 เปิดกล้อง';return}
   try{
     camStream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:720}}});
-    $('cam').srcObject=camStream;$('camBox').classList.remove('hide');$('camBtn').textContent='ปิดกล้อง';prevFrame=null;
+    $('cam').srcObject=camStream;$('camBox').classList.remove('hide');$('camBtn').textContent='ปิดกล้อง';$('fullCam').textContent='📷 ปิดกล้อง';prevFrame=null;
   }catch(e){toast('เปิดกล้องไม่ได้ กดอนุญาตกล้องในเบราว์เซอร์ก่อนนะ')}
 }
 // ร้องเต็มจอ: ย้ายตำแหน่งด้วย CSS อย่างเดียว เพลงจึงไม่สะดุด
@@ -457,7 +459,7 @@ function setFull(on){
   if(on){ if(!$('fullBar').querySelector('.dog')) $('fullBar').append(dog('lek'),dog('happy')); goFullscreen(); }
   else if(document.fullscreenElement) document.exitFullscreen().catch(()=>{});
 }
-async function fullOn(){ if(!camStream) await camToggle(); if(camStream) setFull(true) }
+async function fullOn(){ setFull(true); if(!camStream) await camToggle() }
 addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement) setFull(false)});
 function pop(chars,anywhere){
   const p=el('span',chars[Math.random()*chars.length|0],'pop');
@@ -469,8 +471,8 @@ function pop(chars,anywhere){
 const HINT='สแกน QR แล้วกดเชียร์เพื่อนจากมือถือได้เลย 👏❤️';
 let bannerTimer;
 function banner(t){
-  $('cheerBar').replaceChildren(el('span',t));
-  clearTimeout(bannerTimer);bannerTimer=setTimeout(()=>$('cheerBar').replaceChildren(el('span',HINT)),3500);
+  $('cheerBar').replaceChildren(el('span',t));$('cheerBar').classList.add('live');
+  clearTimeout(bannerTimer);bannerTimer=setTimeout(()=>{$('cheerBar').classList.remove('live');$('cheerBar').replaceChildren(el('span',HINT))},3500);
 }
 const HEART={pink:'🩷 ',yellow:'💛 '};
 const reactText=r=>(HEART[r.ft]||'')+r.from+' ส่ง '+r.e+' ให้ '+(HEART[r.tt]||'')+(r.to||'คนร้อง');
@@ -1001,7 +1003,7 @@ if(isPhone){
 }else{
   if(GAS_URL) $('api').classList.add('hide'); else $('api').value=api;
   $('micBtn').onclick=micOn;$('camBtn').onclick=camToggle;$('fullBtn').onclick=fullOn;$('fullOff').onclick=()=>setFull(false);$('fullMic').onclick=micOn;
-  $('fullSize').onclick=()=>$('fullSize').textContent=document.body.classList.toggle('bigvid')?'🔍 ย่อวิดีโอ':'🔍 ขยายวิดีโอ';$('winBtn').onclick=announce;
+  $('fullCam').onclick=camToggle;$('fullSize').onclick=()=>$('fullSize').textContent=document.body.classList.toggle('bigcam')?'🔍 ย่อกล้อง':'🔍 ขยายกล้อง';$('winBtn').onclick=announce;
   $('newRoom').onclick=()=>{if(confirm('ออกจากห้องนี้แล้วเริ่มปาร์ตี้ใหม่? คิวเพลงและคะแนนจะเริ่มใหม่ เพื่อนต้องสแกน QR ใหม่')){store.del('k_code');location.reload()}};
   $('tap').onclick=()=>{$('tap').classList.add('hide');player.playVideo()};
   $('joinBtn').onclick=()=>joinRoom($('joinCode'),$('joinBtn'));
